@@ -1,0 +1,18 @@
+# Store and check out text files with LF on every platform.
+* text=auto eol=lf
+
+# Firmware sources and MounRiver Studio project files.
+*.c text
+*.h text
+*.[sS] text
+*.ld text
+.cproject text
+.project text
+.template text
+*.launch text
+*.wvproj text
+
+# Binary libraries and firmware images stay byte-for-byte intact.
+*.a binary
+*.bin binary
+*.elf binary
