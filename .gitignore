@@ -1,5 +1,6 @@
 # Local MounRiver Studio workspace and editor state
-/.mrs/
+/.mrs/*
+!/.mrs/settings.json
 
 # Build output from MounRiver Studio
 /obj/
