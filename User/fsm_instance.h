@@ -10,7 +10,7 @@
 /* Application-owned static slots; lower values run earlier in each dispatcher pass. */
 typedef enum
 {
-    FSM_Controller,
+    FSM_Uptime,
     FSM_SdiLog,
     FSM_LAST
 } fsm_id_t;
