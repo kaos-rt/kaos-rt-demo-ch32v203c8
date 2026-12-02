@@ -22,10 +22,30 @@ CH32V203C8T6 and uses the WCH RISC-V GCC 15 toolchain.
 
 ## Run with SDI
 
-SDI is the default. Program the board with a WCH-LinkE and **Enable SDI Printf**
-selected. End the debug session, open the WCH-LinkE virtual COM port, and
-press the board's **RESET** button. The virtual port was tested with
-**115200 baud, 8N1**. The firmware starts at 96 MHz and reports uptime once a second. [WCH-Link user manual](https://img.wch.cn/uploads/file/20240302/1709344347108943.pdf#page=13)
+The firmware selects SDI by default through `SDI_PRINT` in
+[Debug/debug.h](Debug/debug.h). **Enable SDI Printf** enables SDI on
+WCH-LinkE. Set the virtual COM port speed separately in **Serial Terminal**.
+Changing the terminal speed requires no rebuild or upload.
+
+1. Flash the board through WCH-LinkE with **Enable SDI Printf** selected in
+   **Flash → Download Configuration**. End any active debug session.
+   [WCH-Link user manual](https://img.wch.cn/uploads/file/20240302/1709344347108943.pdf#page=13)
+2. In MounRiver Studio 2, open the Command Palette with **⌘⇧P** on macOS or
+   **Ctrl+Shift+P** on Windows and Linux. Run **Open Serial Terminal**.
+3. Select the WCH-LinkE virtual serial port. On macOS it appears as
+   `/dev/cu.usbmodem…`. The next list sets the speed and framing. Choose
+   `115200n1`, `153600n1`, or `460800n1`. The suffix `n1` uses no parity,
+   one stop bit, and the default of eight data bits (8N1).
+4. With the serial terminal open, press **RESET** on the board. The output
+   appears in the **Terminal** panel. The firmware starts at 96 MHz and prints
+   uptime once a second.
+
+To change the speed, close the current serial terminal and run **Open Serial
+Terminal** again. For a speed missing from the list, choose **Adding a new
+serial port configuration** in the speed picker. This opens the
+`SerialTerminal.serial port.configurations` setting. Add an item such as
+`230400n1`, then reopen the port and select it. SDI was tested at 115200,
+153600, 230400, and 460800 baud.
 
 ```text
 KAOS-RT: 96 MHz via SDI
