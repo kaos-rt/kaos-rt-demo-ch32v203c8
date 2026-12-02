@@ -1,83 +1,24 @@
-/********************************** (C) COPYRIGHT  *******************************
- * File Name          : debug.c
- * Author             : WCH
- * Version            : V1.0.0
- * Date               : 2021/06/06
- * Description        : This file contains all the functions prototypes for UART
- *                      Printf , Delay functions.
- *********************************************************************************
+/*
+ * printf backends for the KAOS-RT CH32V203C8T6 demo.
+ * The default SDI backend queues bytes for a KAOS-RT state machine.
+ * Build with SDI_PRINT=0 to send printf output through USART.
+ *
+ * Adapted from the WCH SDK debug.c (V1.0.0, 2021/06/06).
+ *
  * Copyright (c) 2021 Nanjing Qinheng Microelectronics Co., Ltd.
- * Attention: This software (modified or not) and binary are used for 
+ * Attention: This software (modified or not) and binary are used for
  * microcontroller manufactured by Nanjing Qinheng Microelectronics.
- *******************************************************************************/
-#include "debug.h"
+ */
 
-static uint8_t  p_us = 0;
-static uint16_t p_ms = 0;
+#include "debug.h"
+#if (SDI_PRINT == SDI_PR_OPEN)
+#include <errno.h>
+
+#include "fsm.h"
+#endif
 
 #define DEBUG_DATA0_ADDRESS  ((volatile uint32_t*)0xE0000380)
 #define DEBUG_DATA1_ADDRESS  ((volatile uint32_t*)0xE0000384)
-
-/*********************************************************************
- * @fn      Delay_Init
- *
- * @brief   Initializes Delay Funcation.
- *
- * @return  none
- */
-void Delay_Init(void)
-{
-    p_us = SystemCoreClock / 8000000;
-    p_ms = (uint16_t)p_us * 1000;
-}
-
-/*********************************************************************
- * @fn      Delay_Us
- *
- * @brief   Microsecond Delay Time.
- *
- * @param   n - Microsecond number.
- *
- * @return  None
- */
-void Delay_Us(uint32_t n)
-{
-    uint32_t i;
-
-    SysTick->SR &= ~(1 << 0);
-    i = (uint32_t)n * p_us;
-
-    SysTick->CMP = i;
-    SysTick->CTLR |= (1 << 4);
-    SysTick->CTLR |= (1 << 5) | (1 << 0);
-
-    while((SysTick->SR & (1 << 0)) != (1 << 0));
-    SysTick->CTLR &= ~(1 << 0);
-}
-
-/*********************************************************************
- * @fn      Delay_Ms
- *
- * @brief   Millisecond Delay Time.
- *
- * @param   n - Millisecond number.
- *
- * @return  None
- */
-void Delay_Ms(uint32_t n)
-{
-    uint32_t i;
-
-    SysTick->SR &= ~(1 << 0);
-    i = (uint32_t)n * p_ms;
-
-    SysTick->CMP = i;
-    SysTick->CTLR |= (1 << 4);
-    SysTick->CTLR |= (1 << 5) | (1 << 0);
-
-    while((SysTick->SR & (1 << 0)) != (1 << 0));
-    SysTick->CTLR &= ~(1 << 0);
-}
 
 /*********************************************************************
  * @fn      USART_Printf_Init
@@ -143,74 +84,130 @@ void USART_Printf_Init(uint32_t baudrate)
 #endif
 }
 
-/*********************************************************************
- * @fn      SDI_Printf_Enable
- *
- * @brief   Initializes the SDI printf Function.
- *
- * @param   None
- *
- * @return  None
- */
-void SDI_Printf_Enable(void)
+#if (SDI_PRINT == SDI_PR_OPEN)
+enum
 {
-    *(DEBUG_DATA0_ADDRESS) = 0;
-    Delay_Init();
-    Delay_Ms(1);
+    SDI_LOG_CAPACITY = 32,
+    SDI_FRAME_CAPACITY = 7
+};
+
+static uint8_t sdi_log_buffer[SDI_LOG_CAPACITY];
+static uint32_t sdi_log_head;
+static uint32_t sdi_log_size;
+static fsm_timer_id_t sdi_log_timer;
+static bool sdi_log_ready;
+
+/* A busy mailbox is checked again at the next timer event. */
+static uint32_t sdi_log_fsm(uint32_t state, fsm_events_t events)
+{
+    if ((have_event(events, Sys_Timeout) != 0U) && (sdi_log_size != 0U) && (*DEBUG_DATA0_ADDRESS == 0U))
+    {
+        const uint32_t count = (sdi_log_size < SDI_FRAME_CAPACITY) ? sdi_log_size : SDI_FRAME_CAPACITY;
+        uint32_t data0 = count;
+        uint32_t data1 = 0U;
+
+        /* DATA0 holds length and bytes 0-2. DATA1 holds bytes 3-6. */
+        for (uint32_t i = 0U; i < count; ++i)
+        {
+            const uint32_t byte = sdi_log_buffer[(sdi_log_head + i) % SDI_LOG_CAPACITY];
+            if (i < 3U)
+            {
+                data0 |= byte << ((i + 1U) * 8U);
+            }
+            else
+            {
+                data1 |= byte << ((i - 3U) * 8U);
+            }
+        }
+
+        *DEBUG_DATA1_ADDRESS = data1;
+        *DEBUG_DATA0_ADDRESS = data0;
+        sdi_log_head = (sdi_log_head + count) % SDI_LOG_CAPACITY;
+        sdi_log_size -= count;
+
+        if (sdi_log_size == 0U)
+        {
+            (void)remove_timer(sdi_log_timer);
+        }
+    }
+
+    return state;
 }
+
+bool SDI_Printf_Enable(void)
+{
+    sdi_log_ready = (set_fsm(FSM_SdiLog, sdi_log_fsm) != NULL);
+
+    if (sdi_log_ready)
+    {
+        *DEBUG_DATA0_ADDRESS = 0U;
+        sdi_log_head = 0U;
+        sdi_log_size = 0U;
+    }
+
+    return sdi_log_ready;
+}
+#endif
 
 /*********************************************************************
  * @fn      _write
  *
  * @brief   Support Printf Function
  *
- * @param   *buf - UART send Data.
- *          size - Data length
+ * @param   buf - Bytes to send.
+ *          size - Byte count.
  *
- * @return  size: Data length
+ * @return  Number of bytes accepted, or -1 on an SDI write error.
  */
 __attribute__((used))
 int _write(int fd, char *buf, int size)
 {
-    int i = 0;
+    (void)fd;
+    int written = size;
 
 #if (SDI_PRINT == SDI_PR_OPEN)
-    int writeSize = size;
-
-    do
+    if ((size < 0) || ((size > 0) && (buf == NULL)))
     {
-
-        /**
-         * data0  data1 8 byte
-         * data0 The storage length of the lowest byte, with a maximum of 7 bytes.
-         */
-
-        while( (*(DEBUG_DATA0_ADDRESS) != 0u))
+        errno = EINVAL;
+        written = -1;
+    }
+    else if (size > 0)
+    {
+        written = -1;
+        if (!sdi_log_ready)
         {
-
+            errno = EIO;
         }
-
-        if(writeSize>7)
+        else if ((uint32_t)size > (SDI_LOG_CAPACITY - sdi_log_size))
         {
-            *(DEBUG_DATA1_ADDRESS) = (*(buf+i+3)) | (*(buf+i+4)<<8) | (*(buf+i+5)<<16) | (*(buf+i+6)<<24);
-            *(DEBUG_DATA0_ADDRESS) = (7u) | (*(buf+i)<<8) | (*(buf+i+1)<<16) | (*(buf+i+2)<<24);
-
-            i += 7;
-            writeSize -= 7;
+            errno = EAGAIN;
         }
         else
         {
-            *(DEBUG_DATA1_ADDRESS) = (*(buf+i+3)) | (*(buf+i+4)<<8) | (*(buf+i+5)<<16) | (*(buf+i+6)<<24);
-            *(DEBUG_DATA0_ADDRESS) = (writeSize) | (*(buf+i)<<8) | (*(buf+i+1)<<16) | (*(buf+i+2)<<24);
+            /* Reserve a retry timer before accepting the first bytes. */
+            if (sdi_log_size == 0U)
+            {
+                sdi_log_timer = add_periodical_timer(FSM_SdiLog, fsm_duration_from_ms(1U), to_events_set(Sys_Timeout));
+            }
 
-            writeSize = 0;
+            if (fsm_timer_is_valid(sdi_log_timer) != 0U)
+            {
+                const uint32_t tail = (sdi_log_head + sdi_log_size) % SDI_LOG_CAPACITY;
+                for (uint32_t i = 0U; i < (uint32_t)size; ++i)
+                {
+                    sdi_log_buffer[(tail + i) % SDI_LOG_CAPACITY] = (uint8_t)buf[i];
+                }
+                sdi_log_size += (uint32_t)size;
+                written = size;
+            }
+            else
+            {
+                errno = EAGAIN;
+            }
         }
-
-    } while (writeSize);
-
-
+    }
 #else
-    for(i = 0; i < size; i++){
+    for(int i = 0; i < size; i++){
 #if(DEBUG == DEBUG_UART1)
         while(USART_GetFlagStatus(USART1, USART_FLAG_TC) == RESET);
         USART_SendData(USART1, *buf++);
@@ -223,7 +220,7 @@ int _write(int fd, char *buf, int size)
 #endif
     }
 #endif
-    return size;
+    return written;
 }
 
 /*********************************************************************

@@ -1,17 +1,19 @@
-/********************************** (C) COPYRIGHT  *******************************
- * File Name          : debug.h
- * Author             : WCH
- * Version            : V1.0.0
- * Date               : 2023/10/24
- * Description        : This file contains all the functions prototypes for UART
- *                      Printf , Delay functions.
-*********************************************************************************
-* Copyright (c) 2021 Nanjing Qinheng Microelectronics Co., Ltd.
-* Attention: This software (modified or not) and binary are used for 
-* microcontroller manufactured by Nanjing Qinheng Microelectronics.
-*******************************************************************************/
+/*
+ * Debug output interface for the KAOS-RT CH32V203C8T6 demo.
+ * SDI_PRINT selects the printf backend at build time.
+ *
+ * Adapted from the WCH SDK debug.h (V1.0.0, 2023/10/24).
+ *
+ * Copyright (c) 2021 Nanjing Qinheng Microelectronics Co., Ltd.
+ * Attention: This software (modified or not) and binary are used for
+ * microcontroller manufactured by Nanjing Qinheng Microelectronics.
+ */
+
 #ifndef __DEBUG_H
 #define __DEBUG_H
+
+#include <stdbool.h>
+#include <stddef.h>
 
 #include "stdio.h"
 #include "ch32v20x.h"
@@ -30,20 +32,20 @@ extern "C" {
 #define DEBUG   DEBUG_UART1
 #endif
 
-/* SDI Printf Definition */
+/* Build with -DSDI_PRINT=0 to choose USART for printf. */
 #define SDI_PR_CLOSE   0
 #define SDI_PR_OPEN    1
 
 #ifndef SDI_PRINT
-#define SDI_PRINT   SDI_PR_CLOSE
+#define SDI_PRINT   SDI_PR_OPEN
 #endif
 
 
-void Delay_Init(void);
-void Delay_Us(uint32_t n);
-void Delay_Ms(uint32_t n);
 void USART_Printf_Init(uint32_t baudrate);
-void SDI_Printf_Enable(void);
+#if (SDI_PRINT == SDI_PR_OPEN)
+/* Call once after start_fsm() and before printf(). Write from the main context. */
+bool SDI_Printf_Enable(void);
+#endif
 
 #if(DEBUG)
   #define PRINT(format, ...)    printf(format, ##__VA_ARGS__)

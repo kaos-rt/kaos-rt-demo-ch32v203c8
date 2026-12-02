@@ -11,6 +11,7 @@
 typedef enum
 {
     FSM_Controller,
+    FSM_SdiLog,
     FSM_LAST
 } fsm_id_t;
 
