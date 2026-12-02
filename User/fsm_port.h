@@ -98,24 +98,24 @@ static inline fsm_profile_tick_t fsm_port_profile_now(void)
     return fsm_port_systick_now();
 }
 
+/* QingKe gintenr (CSR 0x800) exposes MIE and MPIE in User mode. */
 static inline fsm_irq_state_t fsm_port_irq_save(void)
 {
     fsm_irq_state_t state;
 
     __asm volatile (
-        "csrr %0, mstatus \n"
-        "csrc 0x800, %1 \n"
-        : "=&r" (state)
+        "csrrc %0, 0x800, %1"
+        : "=r" (state)
         : "r" (FSM_PORT_IRQ_ENABLE_MASK)
         : "memory");
 
-    return state;
+    return state & FSM_PORT_IRQ_ENABLE_MASK;
 }
 
 static inline void fsm_port_irq_restore(fsm_irq_state_t state)
 {
     __asm volatile (
-        "csrw mstatus, %0"
+        "csrw 0x800, %0"
         :
         : "r" (state)
         : "memory");
