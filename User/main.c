@@ -19,6 +19,7 @@
  */
 
 #include "debug.h"
+#include "fsm.h"
 
 /* Global typedef */
 
@@ -40,7 +41,7 @@ int main(void)
     Delay_Init();
     USART_Printf_Init(115200);
     printf("SystemClk:%d\r\n", SystemCoreClock);
-    printf( "ChipID:%08x\r\n", DBGMCU_GetCHIPID() );
+    printf("ChipID:%08x\r\n", DBGMCU_GetCHIPID());
     printf("This is printf example\r\n");
 
     while(1)
