@@ -8,13 +8,15 @@ CH32V203C8T6 and uses the WCH RISC-V GCC 15 toolchain.
 
 ## Build
 
-1. From the project root, put KAOS-RT in `Third-party/kaos-rt`. The demo was built
-   against KAOS-RT commit `e52ac5d`.
+1. Clone the demo and its pinned KAOS-RT dependency.
 
    ```sh
-   git clone https://github.com/kaos-rt/kaos-rt.git Third-party/kaos-rt
-   git -C Third-party/kaos-rt checkout --detach e52ac5de4e3fd2031e9ff9139d01003f277fe9fc
+   git clone --recurse-submodules https://github.com/kaos-rt/kaos-rt-demo-ch32v203c8.git
    ```
+
+   If you already cloned the demo, run `git submodule update --init` from
+   the project root after pulling. Git checks out the required KAOS-RT
+   revision in `Third-party/kaos-rt`.
 
 2. Open [kaos-rt-demo-ch32v203c8.wvproj](kaos-rt-demo-ch32v203c8.wvproj) in
    MounRiver Studio 2 and build the project. The flash image is
@@ -72,5 +74,5 @@ prints the system clock and chip ID at startup, then reports uptime once a secon
 
 Original demo code and documentation are licensed under
 [Apache License 2.0](LICENSE). The WCH SDK and files derived from it
-retain the copyright notices and terms in their source headers. The separately
-checked-out KAOS-RT has its own license file.
+retain the copyright notices and terms in their source headers. The KAOS-RT
+submodule has its own license file.

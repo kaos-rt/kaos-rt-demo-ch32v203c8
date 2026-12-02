@@ -8,13 +8,15 @@
 
 ## Сборка
 
-1. Из корня проекта клонируйте КАОС в `Third-party/kaos-rt`. Демо собрано с
-   коммитом КАОС `e52ac5d`.
+1. Клонируйте демо вместе с закреплённой версией КАОС.
 
    ```sh
-   git clone https://github.com/kaos-rt/kaos-rt.git Third-party/kaos-rt
-   git -C Third-party/kaos-rt checkout --detach e52ac5de4e3fd2031e9ff9139d01003f277fe9fc
+   git clone --recurse-submodules https://github.com/kaos-rt/kaos-rt-demo-ch32v203c8.git
    ```
+
+   Если демо уже клонировано, после `git pull` выполните
+   `git submodule update --init` из корня проекта. Git поместит нужную
+   версию КАОС в `Third-party/kaos-rt`.
 
 2. Откройте [kaos-rt-demo-ch32v203c8.wvproj](kaos-rt-demo-ch32v203c8.wvproj) в
    MounRiver Studio 2 и соберите проект. Образ прошивки появится в
@@ -76,4 +78,4 @@ uptime: 2 s
 Собственный код и документация демо распространяются по
 [Apache License 2.0](LICENSE). В SDK WCH и созданных на его основе файлах
 действуют уведомления об авторских правах и условия из заголовков исходников.
-У отдельно клонированного КАОС свой файл лицензии.
+У подмодуля КАОС свой файл лицензии.

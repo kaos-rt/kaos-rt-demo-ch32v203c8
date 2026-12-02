@@ -1,0 +1,3 @@
+[submodule "Third-party/kaos-rt"]
+	path = Third-party/kaos-rt
+	url = https://github.com/kaos-rt/kaos-rt.git
