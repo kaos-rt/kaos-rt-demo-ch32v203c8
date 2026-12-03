@@ -27,6 +27,19 @@ because it targets the full RISC-V `A` extension. To use IRQ masking for
 event operations, add `FSM_PORT_ATOMIC_EVENTS=0` under **Defined symbols (-D)**
 in the MounRiver Studio C compiler settings and rebuild.
 
+### Kernel footprint
+
+With the full kernel API retained, KAOS-RT (`bdea0ba`) uses **1,120 bytes of
+Flash** with hardware atomics or **1,182 bytes** with IRQ masking. Both use
+**272 bytes of static RAM**. The numbers come from the linker map for `fsm.c`
+on CH32V203 with WCH GCC 15, `-Os`, two state machines, ten timer slots, and
+profiling disabled. They exclude demo code, stack, and shared `libgcc` routines.
+
+Each additional state-machine slot (`FSM_LAST`) adds **12 bytes**, and each
+additional timer slot (`FSM_TIMER_COUNT`) adds **24 bytes** of static RAM
+with profiling disabled. Slots are allocated at build time. Starting a timer
+uses an existing slot. This formula applies to RAM. Measure Flash after linking.
+
 ## Run with SDI
 
 The firmware selects SDI by default through `SDI_PRINT` in
