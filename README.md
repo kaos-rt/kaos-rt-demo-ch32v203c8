@@ -22,6 +22,11 @@ CH32V203C8T6 and uses the WCH RISC-V GCC 15 toolchain.
    MounRiver Studio 2 and build the project. The flash image is
    `obj/kaos-rt-demo-ch32v203c8.hex`.
 
+The default build (`rv32imac_xw`) uses hardware atomics for the event mask
+because it targets the full RISC-V `A` extension. To use IRQ masking for
+event operations, add `FSM_PORT_ATOMIC_EVENTS=0` under **Defined symbols (-D)**
+in the MounRiver Studio C compiler settings and rebuild.
+
 ## Run with SDI
 
 The firmware selects SDI by default through `SDI_PRINT` in
