@@ -29,6 +29,11 @@ typedef uint64_t fsm_profile_tick_t;
 #define FSM_PORT_WEAK __attribute__((weak))
 #define FSM_PORT_EVENT_POLL_REQUIRES_IRQ_LOCK  0
 
+/* Select AMOs for the full RISC-V A extension. Allow a build to opt out. */
+#if !defined(FSM_PORT_ATOMIC_EVENTS) && defined(__riscv_atomic)
+#define FSM_PORT_ATOMIC_EVENTS 1
+#endif
+
 #define FSM_PORT_IRQ_ENABLE_MASK UINT32_C(0x88)
 
 /* QingKe V4 STK_CTLR bits without definitions in this WCH SDK. */

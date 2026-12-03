@@ -30,6 +30,7 @@ int main(void)
 {
     NVIC_PriorityGroupConfig(NVIC_PriorityGroup_1);
     SystemCoreClockUpdate();
+
     start_fsm();
 
 #if (SDI_PRINT == SDI_PR_OPEN)
