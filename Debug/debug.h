@@ -41,10 +41,11 @@ extern "C" {
 #endif
 
 
-void USART_Printf_Init(uint32_t baudrate);
+/* Initialize once after start_fsm(). Call printf() from the main context. */
 #if (SDI_PRINT == SDI_PR_OPEN)
-/* Call once after start_fsm() and before printf(). Write from the main context. */
 bool SDI_Printf_Enable(void);
+#else
+bool USART_Printf_Init(uint32_t baudrate);
 #endif
 
 #if(DEBUG)

@@ -129,7 +129,7 @@
 					"preprocessor": {
 						"do_not_search_system_directories": false,
 						"preprocess_only": false,
-						"defined_symbols": [],
+						"defined_symbols": ["FSM_TIMER_COUNT=2"],
 						"undefined_symbols": []
 					},
 					"includes": {

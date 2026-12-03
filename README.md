@@ -2,7 +2,7 @@
 
 **English** · [Русский](README.ru.md)
 
-This MounRiver Studio 2 project demonstrates nonblocking SDI output for `printf()` using
+This MounRiver Studio 2 project demonstrates nonblocking `printf()` output over SDI or USART with DMA using
 [KAOS-RT](https://github.com/kaos-rt/kaos-rt). The firmware targets the WCH
 CH32V203C8T6 and uses the WCH RISC-V GCC 15 toolchain.
 
@@ -29,16 +29,16 @@ in the MounRiver Studio C compiler settings and rebuild.
 
 ### Kernel footprint
 
-With the full kernel API retained, KAOS-RT (`bdea0ba`) uses **1,120 bytes of
-Flash** with hardware atomics or **1,182 bytes** with IRQ masking. Both use
-**272 bytes of static RAM**. The numbers come from the linker map for `fsm.c`
-on CH32V203 with WCH GCC 15, `-Os`, two state machines, ten timer slots, and
-profiling disabled. They exclude demo code, stack, and shared `libgcc` routines.
+| What is measured | Size |
+| --- | ---: |
+| Kernel code with atomics | **1,128 bytes of Flash** |
+| Kernel code with IRQ masking | **1,196 bytes of Flash** |
+| Static RAM with SDI (2 state machines, 2 timer slots) | **80 bytes of RAM** |
+| Static RAM with USART (2 state machines, 1 timer slot) | **56 bytes of RAM** |
+| Each additional state-machine slot | +12 bytes of RAM |
+| Each additional timer slot | +24 bytes of RAM |
 
-Each additional state-machine slot (`FSM_LAST`) adds **12 bytes**, and each
-additional timer slot (`FSM_TIMER_COUNT`) adds **24 bytes** of static RAM
-with profiling disabled. Slots are allocated at build time. Starting a timer
-uses an existing slot. This formula applies to RAM. Measure Flash after linking.
+Measured on CH32V203 with the full kernel API, `-Os`, and profiling off.
 
 ## Run with SDI
 
@@ -76,17 +76,25 @@ uptime: 2 s
 In [main.c](User/main.c), a KAOS-RT timer sends `Sys_Timeout` to
 `FSM_Uptime` every second. The state machine reads `port_uptime_usec()` and
 prints the elapsed time in whole seconds. The [SDI backend](Debug/debug.c) queues
-bytes into a 32-byte static buffer. A state machine checks the debugger mailbox
+bytes into a 64-byte static buffer. A state machine checks the debugger mailbox
 every 1 ms while data is queued and sends up to seven bytes per call. The timer
 is released when the queue empties. An SDI write returns an error immediately if
 the queue has insufficient space or the retry timer cannot be allocated.
 
+The default build sets `FSM_TIMER_COUNT=2` for the uptime timer and SDI retries.
+
 ## Run with USART
 
-In the C compiler settings in MounRiver Studio, add `SDI_PRINT=0` under
-**Defined symbols (-D)** and rebuild. Connect **PA9 (USART1 TX)** to **RX** on
-a serial adapter and connect their grounds. Open the terminal at **115200 baud, 8N1**. The USART backend
-prints the system clock and chip ID at startup, then reports uptime once a second.
+In **Defined symbols (-D)** in the MounRiver Studio C compiler settings,
+add `SDI_PRINT=0` and change `FSM_TIMER_COUNT` to `1` for the uptime timer.
+Rebuild, connect **PA9 (USART1 TX)** to the **RX** pin of a 3.3 V serial
+adapter, and connect the grounds. Open the terminal at **115200 baud, 8N1**.
+
+`printf()` queues bytes in a 64-byte static buffer, and `FSM_Printf` starts DMA.
+The DMA interrupt posts `Uart_TxReleased` so the state machine can reuse the
+buffer and send any queued bytes. A full buffer makes the write fail
+immediately. On a DMA error, the state machine discards the active batch
+and can continue with queued bytes. USART TX needs no retry timer.
 
 ## License
 

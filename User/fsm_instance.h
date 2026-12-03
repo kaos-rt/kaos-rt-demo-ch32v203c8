@@ -11,7 +11,7 @@
 typedef enum
 {
     FSM_Uptime,
-    FSM_SdiLog,
+    FSM_Printf,
     FSM_LAST
 } fsm_id_t;
 
@@ -21,6 +21,7 @@ typedef enum
     Sys_GeneralEvent = 0,
     Sys_Fault,
     Sys_Timeout,
+    Uart_TxReleased,
     FSM_EVENT_COUNT
 } fsm_event_t;
 

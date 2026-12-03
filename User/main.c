@@ -1,7 +1,7 @@
 /*
  * KAOS-RT demo for the WCH CH32V203C8T6.
  * printf uses nonblocking SDI output by default. Build with SDI_PRINT=0
- * to select USART1 TX on PA9.
+ * to select USART1 TX on PA9 with DMA.
  *
  * Adapted from the WCH SDK main.c example (V1.0.0, 2021/06/06).
  *
@@ -22,7 +22,7 @@ static uint32_t fsm_print_uptime(uint32_t state, fsm_events_t events);
  *
  * @brief   Initialize the board and printf backend, then run KAOS-RT.
  *
- * @return  1 if SDI or stdout initialization fails, 2 if startup output fails,
+ * @return  1 if the output backend or stdout initialization fails, 2 if startup output fails,
  *          or 3 if uptime reporting cannot be started.
  *          On successful startup, control stays in the dispatcher.
  */
@@ -33,9 +33,14 @@ int main(void)
 
     start_fsm();
 
+    /* Let printf write directly into the backend's bounded queue. */
+    if (setvbuf(stdout, NULL, _IONBF, 0) != 0)
+    {
+        return 1;
+    }
+
 #if (SDI_PRINT == SDI_PR_OPEN)
-    /* Let printf write directly into the bounded SDI queue. */
-    if (!SDI_Printf_Enable() || setvbuf(stdout, NULL, _IONBF, 0) != 0)
+    if (!SDI_Printf_Enable())
     {
         return 1;
     }
@@ -44,10 +49,15 @@ int main(void)
         return 2;
     }
 #else
-    USART_Printf_Init(115200);
-    printf("SystemClk:%d\r\n", SystemCoreClock);
-    printf("ChipID:%08x\r\n", DBGMCU_GetCHIPID());
-    printf("This is printf example\r\n");
+    if (!USART_Printf_Init(115200))
+    {
+        return 1;
+    }
+    if (printf("SystemClk:%" PRIu32 "\r\nChipID:%08" PRIx32 "\r\nThis is printf example\r\n",
+               SystemCoreClock, DBGMCU_GetCHIPID()) < 0)
+    {
+        return 2;
+    }
 #endif
 
     if (set_fsm(FSM_Uptime, fsm_print_uptime) == NULL)
