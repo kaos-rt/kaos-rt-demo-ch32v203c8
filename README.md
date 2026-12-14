@@ -29,16 +29,24 @@ in the MounRiver Studio C compiler settings and rebuild.
 
 ### Kernel footprint
 
-| What is measured | Size |
-| --- | ---: |
-| Kernel code with atomics | **1,128 bytes of Flash** |
-| Kernel code with IRQ masking | **1,196 bytes of Flash** |
-| Static RAM with SDI (2 state machines, 2 timer slots) | **80 bytes of RAM** |
-| Static RAM with USART (2 state machines, 1 timer slot) | **56 bytes of RAM** |
-| Each additional state-machine slot | +12 bytes of RAM |
-| Each additional timer slot | +24 bytes of RAM |
+WCH GCC 15.2, `-Os`, profiling off, two state machines. Both builds use
+atomics by default. SDI needs a second timer for retries.
 
-Measured on CH32V203 with the full kernel API, `-Os`, and profiling off.
+| Size in bytes | SDI · 2 timers | USART · 1 timer |
+| --- | ---: | ---: |
+| Kernel Flash in the demo | **998** | **910** |
+| Kernel Flash with the full API | 1,262 | 1,186 |
+| Kernel Flash with the full API and IRQ masking | 1,336 | 1,272 |
+| Static kernel RAM | **88** | **64** |
+| Complete demo image (`.bin`) | 8,056 | 9,168 |
+
+Kernel size in the demo comes from the linker map for `fsm.c` after unused
+functions are removed.
+The full API rows retain all public functions. Static RAM excludes the stack
+and application buffers.
+
+Each additional state machine costs 12 bytes of RAM and each timer slot costs
+24 bytes. The free-slot bitmap grows by 4 bytes at slots 33, 65, 97 and so on.
 
 ## Run with SDI
 
@@ -58,7 +66,8 @@ Changing the terminal speed requires no rebuild or upload.
    one stop bit, and the default of eight data bits (8N1).
 4. With the serial terminal open, press **RESET** on the board. The output
    appears in the **Terminal** panel. The firmware starts at 96 MHz and prints
-   uptime once a second.
+   uptime once a second. Enabling SDI through OpenOCD after startup shortened
+   the interval to about 0.8 s on WCH-LinkE 2.22.
 
 To change the speed, close the current serial terminal and run **Open Serial
 Terminal** again. For a speed missing from the list, choose **Adding a new
