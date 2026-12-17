@@ -34,11 +34,11 @@ atomics by default. SDI needs a second timer for retries.
 
 | Size in bytes | SDI · 2 timers | USART · 1 timer |
 | --- | ---: | ---: |
-| Kernel Flash in the demo | **998** | **910** |
-| Kernel Flash with the full API | 1,262 | 1,186 |
-| Kernel Flash with the full API and IRQ masking | 1,336 | 1,272 |
+| Kernel Flash in the demo | **1,032** | **946** |
+| Kernel Flash with the full API | 1,522 | 1,364 |
+| Kernel Flash with the full API and IRQ masking | 1,596 | 1,450 |
 | Static kernel RAM | **88** | **64** |
-| Complete demo image (`.bin`) | 8,056 | 9,168 |
+| Complete demo image (`.bin`) | 8,092 | 9,204 |
 
 Kernel size in the demo comes from the linker map for `fsm.c` after unused
 functions are removed.
